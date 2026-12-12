@@ -127,7 +127,7 @@ $$
 
 where $S_{xx}=\sum_i(x_i-\bar{x})^2$ and $S_{yy}=\sum_i(y_i-\bar{y})^2$. The hypotheses are $H_0:\rho=0$ and $H_a:\rho\ne0$. The least-squares line has slope $S_{xy}/S_{xx}$ and intercept $\bar y-(S_{xy}/S_{xx})\bar x$.
 
-Paired annual counts and intensities are resampled together using the same three-year moving-block scheme described above. The central 95% of the bootstrap correlations provides an approximate confidence interval. For the test, the Fisher transformation $z=\operatorname{arctanh}(r)$ is used to avoid directly centering a statistic bounded by -1 and 1. The approximate two-sided P-value is
+Paired annual counts and intensities are resampled together using the same three-year moving-block scheme described above. The central 95% of the bootstrap correlations provides an approximate confidence interval. For the test, the Fisher transformation $z=\frac{1}{2}\ln\left(\frac{1+r}{1-r}\right)$ is used to avoid directly centering a statistic bounded by -1 and 1. The approximate two-sided P-value is
 
 $$
 p_{\mathrm{test}}\approx\frac{1+\sum_{b=1}^B\mathbf{1}(|z_b^*-z|\geq |z|)}{B+1}.
