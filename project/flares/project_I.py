@@ -1,84 +1,179 @@
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-# Read a file created by data/download.py into a DataFrame
-infile = Path(__file__).resolve().parent / 'data' / 'download.2000.csv'
-print(f"Reading {infile}")
-df = pd.read_csv(infile)
+folder = Path(__file__).resolve().parent
 
-# Display the first few rows of the DataFrame
-print(df.head())
+# ----------------------------------------------------------------------------------------
+# Data Preparation
+# ----------------------------------------------------------------------------------------
 
-# Extract only rows where the 4th column starts with "M" (r = reduced)
-dfr = df[df.iloc[:, 3].astype(str).str.startswith('M')].copy()
+def load_data():
+    # Read all files created by the download script into a DataFrame
+    files = sorted((folder / 'data').glob('download.*.csv'))
+    df = pd.concat([pd.read_csv(file) for file in files], ignore_index=True)
 
-# Remove the "X" from the start of the 4th column
-dfr.loc[:, dfr.columns[3]] = dfr.iloc[:, 3].str.lstrip('M')
+    # Display the number of files and original observations
+    print('Number of files:', len(files))
+    print('Original observations:', len(df))
 
-# Get unique values in the 4th column
-unique_labels = pd.to_numeric(dfr.iloc[:, 3].unique())
+    # Remove exact duplicate observations
+    print('Exact duplicate rows:', df.duplicated().sum())
+    df = df.drop_duplicates().copy()
+    print('Remaining observations:', len(df))
 
-# Convert the 4th column to numbers
-dfr[dfr.columns[3]] = pd.to_numeric(dfr.iloc[:, 3])
+    # Convert the peak times into datetime values
+    times = pd.to_datetime(df['event_peaktime'], errors='coerce', utc=True)
 
-# Convert the second column to datetime
-dfr[dfr.columns[1]] = pd.to_datetime(dfr.iloc[:, 1])
+    # Extract the flare classifications
+    classes = df['fl_goescls'].astype('string').str.strip().str.upper()
 
-# Display the first few rows of reduced data frame
-print(dfr.head())
+    # Separate the class letter from the numerical magnitude
+    flare_type = classes.str[0]
+    magnitude = pd.to_numeric(classes.str[1:], errors='coerce')
 
-# Plot the 4th column vs the second column (timestamp)
-plt.figure(figsize=(8.5, 11))
-plt.plot(dfr.iloc[:, 1], dfr.iloc[:, 3], 'k.')
-plt.yticks(unique_labels, fontsize=8)
-plt.xlabel(r'Time of Peak [UTC] (event_peaktime)')
-plt.ylabel('Classification')
-plt.grid()
-plt.title('GOES Event List M-Class Flares')
-plt.savefig('project_I.png', dpi=300, bbox_inches='tight')
+    # Convert GOES flare classifications to peak X-ray flux (W/m^2)
+    class_flux = {
+        'A': 1e-8,
+        'B': 1e-7,
+        'C': 1e-6,
+        'M': 1e-5,
+        'X': 1e-4
+    }
 
-# ---------------------------------------------------------------------------------------- 
+    flux = flare_type.map(class_flux) * magnitude
 
-# Figure A: Solar flare intensity throughout 2000
+    # Store the converted values in the DataFrame
+    df['event_peaktime'] = times
+    df['flare_type'] = flare_type
+    df['flux'] = flux
 
-# Convert the peak times into datetime values
-times = pd.to_datetime(df['event_peaktime'])
+    # Count missing and zero flux values
+    print('Missing or unparseable flux:', flux.isna().sum())
+    print('Zero flux:', (flux == 0).sum())
 
-# Extract the flare classifications
-classes = df['fl_goescls'].astype(str).str.strip()
+    # Keep only valid observations
+    valid = times.notna() & np.isfinite(flux) & (flux > 0)
+    df = df.loc[valid].copy()
 
-# Separate the class letter from the numerical magnitude
-flare_type = classes.str[0].str.upper()
-magnitude = pd.to_numeric(classes.str[1:], errors='coerce')
+    # Sort the observations by peak time and reset the index
+    df = df.sort_values('event_peaktime')
+    df = df.reset_index(drop=True)
 
-# Convert GOES flare classifications to peak X-ray flux (W/m^2)
-class_flux = {
-    'A': 1e-8,
-    'B': 1e-7,
-    'C': 1e-6,
-    'M': 1e-5,
-    'X': 1e-4 }
+    print('Valid observations:', len(df))
+    print('C1.0 and above:', (df['flux'] >= 1e-6).sum())
 
-flux = flare_type.map(class_flux) * magnitude
+    return df
 
-# Keep only valid observations
-valid = times.notna() & flux.notna() & (flux > 0)
 
-# Plot Creation
-plt.figure(figsize=(12, 5))
-plt.scatter(times[valid], flux[valid], s=8, alpha=0.5)
+def main():
+    # Import the cleaned DataFrame
+    df = load_data()
 
-plt.yscale('log')
+    # Extract peak times and flux values for plotting
+    times = df['event_peaktime']
+    flux = df['flux']
 
-plt.xlabel('Time of Peak (UTC)')
-plt.ylabel('Peak X-ray Flux (W/m²)')
-plt.title('GOES Solar Flare Intensity During 2000')
-plt.grid(True, which='both', alpha=0.3)
+    # ------------------------------------------------------------------------------------
+    # Figure A: Solar flare intensity throughout 1975-2023
+    # ------------------------------------------------------------------------------------
 
-plt.tight_layout()
+    # Plot creation
+    plt.figure(figsize=(12, 5))
+    plt.scatter(times, flux, s=2, alpha=0.25, linewidths=0)
 
-# Save the figure in the same folder as project_I.py
-plt.savefig(Path(__file__).resolve().parent / 'project_Ia.png', dpi=150)
-plt.close()
+    plt.yscale('log')
 
+    plt.xlabel('Time of peak (UTC)')
+    plt.ylabel('Nominal peak X-ray flux (W/m²)')
+    plt.title('Solar flare peak intensities, 1975–2023')
+    plt.grid(True, alpha=0.25)
+
+    plt.tight_layout()
+    plt.savefig(folder / 'project_Ia.png', dpi=180)
+    plt.close()
+
+    # ------------------------------------------------------------------------------------
+    # Figure B: Monthly solar flare occurrences
+    # ------------------------------------------------------------------------------------
+
+    # Group observations by month and count valid flux values
+    monthly = df.set_index('event_peaktime')['flux'].resample('MS').count()
+
+    # Extract flares classified as C1.0 and above (r = reduced)
+    dfr = df[df['flux'] >= 1e-6].copy()
+
+    # Count the reduced observations per month
+    monthly_c = dfr.set_index('event_peaktime')['flux'].resample('MS').count()
+
+    # Match the monthly time intervals of both datasets
+    # A zero count does not establish continuous observation coverage.
+    monthly_c = monthly_c.reindex(monthly.index, fill_value=0)
+
+    # Plot creation
+    plt.figure(figsize=(12, 4.5))
+    plt.plot(monthly.index, monthly, label='All valid intensities', alpha=0.65, linewidth=0.9)
+    plt.plot(monthly_c.index, monthly_c, label='C1.0 and above', linewidth=0.9)
+
+    plt.xlabel('Month (UTC)')
+    plt.ylabel('Recorded flares per month')
+    plt.title('Monthly solar flare counts')
+    plt.legend()
+    plt.grid(True, alpha=0.25)
+
+    plt.tight_layout()
+    plt.savefig(folder / 'project_Ib.png', dpi=180)
+    plt.close()
+
+    # ------------------------------------------------------------------------------------
+    # Figure C: Distribution of solar flare intensities
+    # ------------------------------------------------------------------------------------
+
+    # Determine the logarithmic range of flux values
+    min_flux = np.floor(np.log10(flux.min()))
+    max_flux = np.ceil(np.log10(flux.max()))
+
+    # Create 60 logarithmically spaced bins (61 bin edges)
+    bins = np.logspace(min_flux, max_flux, 61)
+
+    # Plot creation (counts per logarithmic bin, not a probability density)
+    plt.figure(figsize=(9, 5))
+    plt.hist(flux, bins=bins, edgecolor='white', linewidth=0.4)
+
+    plt.xscale('log')
+    plt.yscale('log')
+
+    # Indicate the boundaries between GOES classifications
+    for threshold in [1e-7, 1e-6, 1e-5, 1e-4]:
+        plt.axvline(threshold, color='0.4', linestyle='--', linewidth=0.8)
+
+    plt.xlabel('Nominal peak X-ray flux (W/m²)')
+    plt.ylabel('Number of flares per logarithmic bin')
+    plt.title('Distribution of recorded solar flare intensities')
+    plt.grid(True, axis='y', alpha=0.25)
+
+    plt.tight_layout()
+    plt.savefig(folder / 'project_Ic.png', dpi=180)
+    plt.close()
+
+    # ------------------------------------------------------------------------------------
+    # Descriptive Statistics
+    # ------------------------------------------------------------------------------------
+
+    # Count the number of flares within each recorded GOES class
+    print('Counts by recorded class:')
+    print(df['flare_type'].value_counts().reindex(list('ABCMX')))
+
+    # Determine the months with the highest counts
+    print('Highest monthly count:', monthly.idxmax(), monthly.max())
+    print('Highest monthly C1.0+ count:', monthly_c.idxmax(), monthly_c.max())
+
+    # Determine the number of months with no recorded valid flares
+    print('Months with zero valid flares:', (monthly == 0).sum())
+    print('Months with zero C1.0+ flares:', (monthly_c == 0).sum())
+
+
+# Generate the exploratory plots only when this script is run directly
+if __name__ == '__main__':
+    main()
