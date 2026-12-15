@@ -2,7 +2,7 @@ from sunpy.net import Fido
 from sunpy.net import attrs as a
 from pathlib import Path
 import pandas as pd
-print("Starting download script...", flush=True)
+
 folder = Path(__file__).resolve().parent
 
 year = 1992

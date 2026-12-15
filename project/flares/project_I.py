@@ -5,9 +5,9 @@ from pathlib import Path
 
 folder = Path(__file__).resolve().parent
 
-# ----------------------------------------------------------------------------------------
+
 # Data Preparation
-# ----------------------------------------------------------------------------------------
+
 
 def load_data():
     # Read all files created by the download script into a DataFrame
@@ -175,5 +175,4 @@ def main():
 
 
 # Generate the exploratory plots only when this script is run directly
-if __name__ == '__main__':
-    main()
+if __name__ == '__main__': main()
