@@ -7,10 +7,10 @@ from project_I import load_data
 
 folder = Path(__file__).resolve().parent
 
-# ----------------------------------------------------------------------------------------
+
 # DFT : compute the cosine and sine coefficients directly.
-# Omit the zero frequency (mean) and the Nyquist term (different normalization).
-# ----------------------------------------------------------------------------------------
+# Omit the mean (Zero frequency) and the Nyquist term (different normalization).
+
 def periodogram(y, dt):
     N = len(y)
     y = (y - np.mean(y)) / np.std(y, ddof=1)
@@ -59,7 +59,7 @@ def complete_run(count):
             best_end = i + 1
     return best_start, best_end
 
-
+#AI assistance used to validate the code in this section.
 def main():
     df = load_data()
     years = pd.date_range('1976-01-01', '2023-01-01', freq='YS', tz='UTC')
@@ -74,6 +74,7 @@ def main():
     start, end = complete_run(monthly[1][0])
     print('Monthly zero counts:', np.sum(monthly[0][0] == 0), np.sum(monthly[1][0] == 0))
     print('Complete monthly run:', months[start], 'through', months[end-1], 'N =', end-start)
+
 
     # Figure 3a: full annual series (all three quantities, both thresholds).
     # Figure 3b: full monthly counts; Figure 3c: all quantities in complete monthly run.
@@ -94,7 +95,7 @@ def main():
     cutoff = chi2.ppf(1-alpha/tests, df=2)
     print('Number of spectral bins tested:', tests)
     print('Nominal 5% family-wide cutoff:', cutoff)
-
+#AI Assistance Used in graphing.
     for p in range(3):
         rows = 1 if p == 1 else 3
         fig, axes = plt.subplots(rows, 2, figsize=(11, 3.0*rows + 0.5), squeeze=False)
@@ -133,3 +134,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+#AI assistance used in the this file, notated where applicable.

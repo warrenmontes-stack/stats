@@ -305,4 +305,6 @@ Taken together, the results suggest that changes in recorded flare occurrence ar
 * [NOAA GOES X-ray Flux](https://www.spaceweather.gov/products/goes-x-ray-flux).
 * [NASA GOES Satellite Environment Data Description](https://hdrl.gsfc.nasa.gov/LWS_Space_Weather/GOES_Xray_descrip.html).
 
-AI assistance: ChatGPT was used in comparative sections of the CSV Data.
+AI assistance: ChatGPT was used in comparative sections of the CSV Data. Part 3 Data Analysis and graphing, as well as the layout of the sections in the readme. 
+
+Writing sections are handwritten with the exception of Grammarly being used for punctuation and cleanliness.

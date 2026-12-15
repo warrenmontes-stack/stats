@@ -146,3 +146,4 @@ for j in range(2):
 plt.tight_layout()
 plt.savefig(folder / 'project_IIb.png', dpi=180)
 plt.close()
+#AI assistance used in the graphing section of this file.
