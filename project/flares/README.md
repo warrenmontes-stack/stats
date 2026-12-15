@@ -94,13 +94,31 @@ $$
 \hat p_i=\frac{k_i}{m_i}.
 $$
 
-This is a relative frequency (HW1.1). The second response is the annual mean logarithmic flux:
+This is a relative frequency (HW1.1). The second response is the annual mean logarithmic flux. We begin with the ordinary sample mean:
 
 $$
-y_i=\frac{1}{m_i}\sum_{j=1}^{m_i}\log_{10}(F_{ij}/F_0),\qquad F_0=1\ \mathrm{W/m^2}.
+\bar x=\frac{1}{n}\sum_{j=1}^{n}x_j.
 $$
 
-Taking logarithms reduces the influence of exceptionally large fluxes. Both response variables are calculated at each threshold, using the same C1.0+ activity counts for comparison. A year with no selected flares would have an undefined proportion and mean, not zero; all 48 years have selected events at both thresholds. Each year has equal weight in the regression and correlation. The C5.0 analysis is a sensitivity check motivated by the weak-flare detection limitations, not a replacement for the C1.0 analysis.
+For year $i$, let $F_{ij}$ be the peak X-ray flux of selected flare $j$, and let $m_i$ be the sample size. The arithmetic mean of the original flux measurements would be
+
+$$
+\bar F_i=\frac{1}{m_i}\sum_{j=1}^{m_i}F_{ij}.
+$$
+
+Because flare fluxes span several orders of magnitude, we first transform each measurement to a dimensionless logarithmic value:
+
+$$
+L_{ij}=\log_{10}\left(\frac{F_{ij}}{F_0}\right),\qquad F_0=1\ \mathrm{W/m^2}.
+$$
+
+Applying the same sample mean formula to these transformed observations gives
+
+$$
+y_i=\frac{1}{m_i}\sum_{j=1}^{m_i}L_{ij}=\frac{1}{m_i}\sum_{j=1}^{m_i}\log_{10}\left(\frac{F_{ij}}{F_0}\right).
+$$
+
+Taking logarithms before averaging reduces the influence of exceptionally large fluxes and retains the numerical intensity information of every selected flare. This is the mean of the logarithms, not the logarithm of the arithmetic mean. Both response variables are calculated at each threshold, using the same C1.0+ activity counts for comparison. A year with no selected flares would have an undefined proportion and mean, not zero; all 48 years have selected events at both thresholds. Each year has equal weight in the regression and correlation. The C5.0 analysis is a sensitivity check motivated by the weak-flare detection limitations, not a replacement for the C1.0 analysis.
 
 ### Confidence intervals and error bars (HW4.1 and HW9.1)
 
